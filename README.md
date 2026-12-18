@@ -5,7 +5,7 @@
 相机绕着树左右摆动 ±45°，用来看网格模型的真实体积与背面剔除效果。
 
 - 主题 id：`test_room`
-- 版本：`0.2.0`
+- 版本：`0.2.1`
 - 入口：`drawGridDigitsTheme` / 氮气入口 `drawGridDigitsNitro`
 - 最低宿主版本：`1.6.8`
 - 许可：`GPL-3.0-only`
@@ -78,7 +78,7 @@ cam = (3.60·sinφ, 1.52, 3.60·cosφ)
 | 测试分辨率 | 480 × 272 |
 | 连跑帧数 | 120 帧（fps = 10，模拟时间 0 → 11.9 s） |
 | 结果 | 全部通过（`ok = true`，无异常、无超限拦截） |
-| 单帧峰值指令 | **543,683**（第 34 帧，t = 3.4 s） |
+| 单帧峰值指令 | **531,090**（120 帧实测峰值 531,120） |
 | 峰值帧绘制调用 | 337 次 |
 | 相对上限余量 | 56,317 指令（约 9.4%） |
 
@@ -132,11 +132,11 @@ python lab\gen_testroom.py --faces 0 --layers 6 --cull 1 --near 0.30 --span 1.30
 沙盒验证：
 
 ```bat
-python lab\runtheme.py --src dist\v0.2.0\TestRoomTheme.swift --entry drawGridDigitsTheme ^
+python lab\runtheme.py --src dist\v0.2.1\TestRoomTheme.swift --entry drawGridDigitsTheme ^
     --screen 480x272 --frames 120 --fps 10 --json temp\v020final.json
 ```
 
-## 版本记录（v0.1.7 → v0.2.0）
+## 版本记录（v0.1.7 → v0.2.1）
 
 四版都是「无墙、无数字、只有地面 + 树」的构图，差异集中在树网格规模与剔除方式，实测数据如下：
 
@@ -146,6 +146,7 @@ python lab\runtheme.py --src dist\v0.2.0\TestRoomTheme.swift --entry drawGridDig
 | v0.1.8 | 1238 | 4182 | 10 层 | 无 | 516,338 |
 | v0.1.9 | 1446 | 5092 | 6 层 | 有 | 539,171 |
 | v0.2.0 | 1578 | 5585 | 6 层 | 有 | 543,683（120 帧） |
+| v0.2.1 | 1578 | 5585 | 6 层 | 有 | 531,120（120 帧） |
 
 - **v0.1.7**：从「网格房间 + 3D 数字」的实验版改成模型验证版——撤掉墙体、天花板、雕像、休闲椅与时速数字，只留背景、地面与一棵 742 面的树；地面网格线仍在。
 - **v0.1.8**：卸掉地面网格线，指令额度全部让给树模型，面数 742 → 1238，分层 10 层。
@@ -155,9 +156,20 @@ python lab\runtheme.py --src dist\v0.2.0\TestRoomTheme.swift --entry drawGridDig
 ## 目录文件清单
 
 ```
-theme.json            主题清单（schemaVersion 1，id = test_room，version = 0.2.0，assets 为空）
+theme.json            主题清单（schemaVersion 1，id = test_room，version = 0.2.1，assets 为空）
 TestRoomTheme.swift   全部绘制逻辑（约 3900 行，其中约 310 KB 为树网格常量表 gdTreeV / gdTreeQ / gdTreeC2）
 README.md             本说明
 ```
 
 主题包（`.ndtheme`）就是这三个文件打成 zip，无需其他资源。
+
+- **v0.2.1**：修复实机导入失败。v0.2.0 里有一段用于消除「未使用变量」警告的丢弃赋值 `_ = vv`，宿主侧 miniSwift 编译器不把 `_` 当作合法赋值目标，导入时报 `第3832行编译错误：未定义的赋值目标变量：_`。本版直接删除产生该变量的 `let speed` / `let vv` 两行（本来就没参与绘制），编译期零告警，画面与 v0.2.0 完全一致；480×272 连跑 120 帧通过，峰值降到 531,120 指令。
+- **沙盒同步加强**：`lab\fluxlang.py` 的语句解析新增严格检查，凡是赋值目标为 `_` 的语句一律按实机口径报错，避免此类「沙盒放行、实机报错」的问题再次发生。
+
+## 宿主编译器红线（本项目踩过的坑）
+
+| 写法 | 本地沙盒（Python 实现） | 实机 miniSwift 编译器 |
+| --- | --- | --- |
+| `_ = SomeExpr` 丢弃赋值 | v0.2.0 以前会宽容放行 | **报错**：未定义的赋值目标变量：`_` |
+| `let x = SomeExpr` 且 `x` 从不使用 | 只是警告，可运行 | 可能触发告警，建议直接删掉该行 |
+| `for _ in 0..<8 { }` | 支持 | 支持 |

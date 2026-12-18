@@ -3804,9 +3804,6 @@ public func drawGridDigitsTheme(
     gGd.t = gGd.t + dt
     let t = gGd.t
 
-    // 时速 -> 读数：不足 100 不补前导 0（15 显示 15，100 以上才显示三位）
-    let speed = dMax(0.0, ctx.s.speedKmh)
-    let vv = roundInt(dClamp(speed, 0.0, 999.0))
 
     // 摄像机：以数字中心为轴，左 45° -> 回中 -> 右 45°，周期 15 秒；正弦往返，端点自然减速
     let yawAmp = 0.7853981634
@@ -3829,7 +3826,6 @@ public func drawGridDigitsTheme(
     // v0.1.8：地面网格已卸去，指令额度让给树模型
     gdProps(canvas: canvas, cam: cam)
     // v0.1.7 测试间：原网格数字先不画，本版只验模型
-    _ = vv
 
     // ---- 极简读数标记 ----
     canvas.save()
